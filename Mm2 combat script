@@ -1,0 +1,1223 @@
+local Player = game.Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
+
+if PlayerGui:FindFirstChild("SkeetUI") then
+    PlayerGui:FindFirstChild("SkeetUI"):Destroy()
+end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "SkeetUI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = PlayerGui
+
+local accent = Color3.fromRGB(80, 170, 255)
+local bg1 = Color3.fromRGB(15, 15, 15)
+local bg2 = Color3.fromRGB(20, 20, 20)
+local outline = Color3.fromRGB(45, 45, 45)
+
+local TweenService = game:GetService("TweenService")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 500, 0, 350)
+MainFrame.Position = UDim2.new(0.5, -250, 0.5, -175)
+MainFrame.BackgroundColor3 = bg1
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Parent = ScreenGui
+
+local DragFrame = Instance.new("Frame")
+DragFrame.Name = "DragFrame"
+DragFrame.Size = UDim2.new(1, 0, 0, 25)
+DragFrame.BackgroundColor3 = bg2
+DragFrame.BorderSizePixel = 0
+DragFrame.Parent = MainFrame
+
+local Title = Instance.new("TextLabel")
+Title.Name = "Title"
+Title.Size = UDim2.new(1, -30, 1, 0)
+Title.Position = UDim2.new(0, 8, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "selfflagellation_UI"
+Title.TextColor3 = accent
+Title.Font = Enum.Font.GothamSemibold
+Title.TextSize = 14
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = DragFrame
+
+local Outline = Instance.new("UIStroke")
+Outline.Color = outline
+Outline.Thickness = 1
+Outline.Parent = MainFrame
+
+local Tabs = Instance.new("Frame")
+Tabs.Name = "Tabs"
+Tabs.Size = UDim2.new(0, 120, 1, -25)
+Tabs.Position = UDim2.new(0, 0, 0, 25)
+Tabs.BackgroundColor3 = bg2
+Tabs.BorderSizePixel = 0
+Tabs.Parent = MainFrame
+
+local TabList = Instance.new("UIListLayout")
+TabList.Parent = Tabs
+TabList.SortOrder = Enum.SortOrder.LayoutOrder
+TabList.Padding = UDim.new(0, 5)
+
+local ContentFrame = Instance.new("Frame")
+ContentFrame.Name = "ContentFrame"
+ContentFrame.Size = UDim2.new(1, -120, 1, -25)
+ContentFrame.Position = UDim2.new(0, 120, 0, 25)
+ContentFrame.BackgroundColor3 = bg1
+ContentFrame.BorderSizePixel = 0
+ContentFrame.ClipsDescendants = true
+ContentFrame.Parent = MainFrame
+
+local dragging = false
+local dragInput, dragStart, startPos
+
+local function update(input)
+    local delta = input.Position - dragStart
+    MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+end
+
+DragFrame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPos = MainFrame.Position
+        
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+DragFrame.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement then
+        dragInput = input
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        update(input)
+    end
+end)
+
+local tabs = {}
+local activeTab = nil
+
+local function createTab(name)
+    local TabButton = Instance.new("TextButton")
+    TabButton.Name = name
+    TabButton.Size = UDim2.new(1, -10, 0, 32)
+    TabButton.Position = UDim2.new(0, 5, 0, 0)
+    TabButton.BackgroundColor3 = bg2
+    TabButton.BorderSizePixel = 0
+    TabButton.Text = name
+    TabButton.TextColor3 = Color3.fromRGB(150, 150, 150)
+    TabButton.Font = Enum.Font.Gotham
+    TabButton.TextSize = 13
+    TabButton.TextXAlignment = Enum.TextXAlignment.Left
+    TabButton.Parent = Tabs
+
+    TabButton.MouseEnter:Connect(function()
+        if activeTab ~= TabButton then
+            TweenService:Create(TabButton, TweenInfo.new(0.15), {TextColor3 = Color3.fromRGB(200, 200, 200)}):Play()
+        end
+    end)
+    
+    TabButton.MouseLeave:Connect(function()
+        if activeTab ~= TabButton then
+            TweenService:Create(TabButton, TweenInfo.new(0.15), {TextColor3 = Color3.fromRGB(150, 150, 150)}):Play()
+        end
+    end)
+
+    return TabButton
+end
+
+local tabNames = {"ESP", "Combat", "Teleport", "Settings"}
+for _, name in ipairs(tabNames) do
+    tabs[name] = createTab(name)
+end
+
+local Frames = {}
+
+local function createContentFrame(name)
+    local frame = Instance.new("ScrollingFrame")
+    frame.Name = name .. "Frame"
+    frame.Size = UDim2.new(1, 0, 1, 0)
+    frame.Position = UDim2.new(0, 0, 0, 0)
+    frame.BackgroundTransparency = 1
+    frame.BorderSizePixel = 0
+    frame.ScrollBarThickness = 3
+    frame.ScrollBarImageColor3 = outline
+    frame.Visible = false
+    frame.Parent = ContentFrame
+    
+    local layout = Instance.new("UIListLayout")
+    layout.Parent = frame
+    layout.SortOrder = Enum.SortOrder.LayoutOrder
+    layout.Padding = UDim.new(0, 8)
+    
+    local padding = Instance.new("UIPadding")
+    padding.Parent = frame
+    padding.PaddingLeft = UDim.new(0, 10)
+    padding.PaddingTop = UDim.new(0, 10)
+    
+    Frames[name] = frame
+    return frame
+end
+
+for _, name in ipairs(tabNames) do
+    createContentFrame(name)
+end
+
+local playerESP = false
+local sheriffAimbot = false
+local coinAutoCollect = false
+local autoShooting = false
+local shootOffset = 2.8
+local offsetToPingMult = 1
+local gunDropESP = false
+local trapDetection = false
+local autoGetDroppedGun = false
+local loopThrow = false
+local spawnAtPlayer = false
+local ignoreknifethrow = false
+local simulateKnifeThrow = false
+local killAuraCon = nil
+
+local localplayer = game:GetService("Players").LocalPlayer
+local playerData = {}
+local claimedCoins = {}
+
+local ESPFrame = Frames["ESP"]
+
+local playerESPToggle = Instance.new("TextButton")
+playerESPToggle.Size = UDim2.new(1, -20, 0, 30)
+playerESPToggle.BackgroundColor3 = bg2
+playerESPToggle.BorderSizePixel = 0
+playerESPToggle.Text = "Player ESP: OFF"
+playerESPToggle.TextColor3 = Color3.fromRGB(200, 200, 200)
+playerESPToggle.Font = Enum.Font.Gotham
+playerESPToggle.TextSize = 12
+playerESPToggle.Parent = ESPFrame
+
+local playerESPConnection = nil
+
+local function updatePlayerESP()
+    for _, player in pairs(game.Players:GetPlayers()) do
+        if player.Character then
+            local oldESP = player.Character:FindFirstChild("PlayerESP_" .. player.Name)
+            if oldESP then
+                oldESP:Destroy()
+            end
+        end
+    end
+    
+    for _, player in pairs(game.Players:GetPlayers()) do
+        if player ~= localplayer and player.Character then
+            local highlight = Instance.new("Highlight")
+            highlight.Name = "PlayerESP_" .. player.Name
+            highlight.Adornee = player.Character
+            
+            local knife = player.Character:FindFirstChild("Knife") or player.Backpack:FindFirstChild("Knife")
+            local gun = player.Character:FindFirstChild("Gun") or player.Backpack:FindFirstChild("Gun")
+            
+            if knife then
+                highlight.FillColor = Color3.fromRGB(255, 0, 0)
+                highlight.OutlineColor = Color3.fromRGB(255, 0, 0)
+            elseif gun then
+                highlight.FillColor = Color3.fromRGB(0, 0, 255)
+                highlight.OutlineColor = Color3.fromRGB(0, 0, 255)
+            else
+                highlight.FillColor = Color3.fromRGB(0, 255, 0)
+                highlight.OutlineColor = Color3.fromRGB(0, 255, 0)
+            end
+            
+            highlight.FillTransparency = 0.3
+            highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+            highlight.Parent = player.Character
+        end
+    end
+end
+
+local function startPlayerESP()
+    updatePlayerESP()
+    
+    playerESPConnection = RunService.Heartbeat:Connect(function()
+        if not playerESP then
+            playerESPConnection:Disconnect()
+            return
+        end
+        
+        for _, player in pairs(game.Players:GetPlayers()) do
+            if player ~= localplayer and player.Character then
+                local esp = player.Character:FindFirstChild("PlayerESP_" .. player.Name)
+                if esp then
+                    local knife = player.Character:FindFirstChild("Knife") or player.Backpack:FindFirstChild("Knife")
+                    local gun = player.Character:FindFirstChild("Gun") or player.Backpack:FindFirstChild("Gun")
+                    
+                    if knife then
+                        esp.FillColor = Color3.fromRGB(255, 0, 0)
+                        esp.OutlineColor = Color3.fromRGB(255, 0, 0)
+                    elseif gun then
+                        esp.FillColor = Color3.fromRGB(0, 0, 255)
+                        esp.OutlineColor = Color3.fromRGB(0, 0, 255)
+                    else
+                        esp.FillColor = Color3.fromRGB(0, 255, 0)
+                        esp.OutlineColor = Color3.fromRGB(0, 255, 0)
+                    end
+                else
+                    updatePlayerESP()
+                end
+            end
+        end
+    end)
+    
+    game.Players.PlayerAdded:Connect(function(player)
+        player.CharacterAdded:Connect(function()
+            if playerESP then
+                task.wait(1)
+                updatePlayerESP()
+            end
+        end)
+    end)
+    
+    for _, player in pairs(game.Players:GetPlayers()) do
+        player.CharacterAdded:Connect(function()
+            if playerESP then
+                task.wait(1)
+                updatePlayerESP()
+            end
+        end)
+    end
+end
+
+local function stopPlayerESP()
+    if playerESPConnection then
+        playerESPConnection:Disconnect()
+        playerESPConnection = nil
+    end
+    
+    for _, player in pairs(game.Players:GetPlayers()) do
+        if player.Character then
+            local esp = player.Character:FindFirstChild("PlayerESP_" .. player.Name)
+            if esp then
+                esp:Destroy()
+            end
+        end
+    end
+end
+
+playerESPToggle.MouseButton1Click:Connect(function()
+    playerESP = not playerESP
+    playerESPToggle.Text = "Player ESP: " .. (playerESP and "ON" or "OFF")
+    TweenService:Create(playerESPToggle, TweenInfo.new(0.1), {
+        BackgroundColor3 = playerESP and accent or bg2
+    }):Play()
+    
+    if playerESP then
+        startPlayerESP()
+    else
+        stopPlayerESP()
+    end
+end)
+
+local gunDropToggle = Instance.new("TextButton")
+gunDropToggle.Size = UDim2.new(1, -20, 0, 30)
+gunDropToggle.BackgroundColor3 = bg2
+gunDropToggle.BorderSizePixel = 0
+gunDropToggle.Text = "Dropped Gun ESP: OFF"
+gunDropToggle.TextColor3 = Color3.fromRGB(200, 200, 200)
+gunDropToggle.Font = Enum.Font.Gotham
+gunDropToggle.TextSize = 12
+gunDropToggle.Parent = ESPFrame
+
+local gunDropESPConnection = nil
+
+local function updateGunDropESP()
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj:FindFirstChild("GunDropESP") then
+            obj.GunDropESP:Destroy()
+        end
+    end
+    
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj.Name == "GunDrop" then
+            local highlight = Instance.new("Highlight")
+            highlight.Name = "GunDropESP"
+            highlight.Adornee = obj
+            highlight.FillColor = Color3.fromRGB(255, 255, 0)
+            highlight.OutlineColor = Color3.fromRGB(255, 255, 0)
+            highlight.FillTransparency = 0.2
+            highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+            highlight.Parent = obj
+        end
+    end
+end
+
+local function startGunDropESP()
+    updateGunDropESP()
+    
+    gunDropESPConnection = workspace.DescendantAdded:Connect(function(obj)
+        if gunDropESP and obj.Name == "GunDrop" then
+            task.wait(0.1)
+            updateGunDropESP()
+        end
+    end)
+    
+    workspace.DescendantRemoving:Connect(function(obj)
+        if gunDropESP and obj.Name == "GunDrop" then
+            updateGunDropESP()
+        end
+    end)
+end
+
+local function stopGunDropESP()
+    if gunDropESPConnection then
+        gunDropESPConnection:Disconnect()
+        gunDropESPConnection = nil
+    end
+    
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj:FindFirstChild("GunDropESP") then
+            obj.GunDropESP:Destroy()
+        end
+    end
+end
+
+gunDropToggle.MouseButton1Click:Connect(function()
+    gunDropESP = not gunDropESP
+    gunDropToggle.Text = "Dropped Gun ESP: " .. (gunDropESP and "ON" or "OFF")
+    TweenService:Create(gunDropToggle, TweenInfo.new(0.1), {
+        BackgroundColor3 = gunDropESP and accent or bg2
+    }):Play()
+    
+    if gunDropESP then
+        startGunDropESP()
+    else
+        stopGunDropESP()
+    end
+end)
+
+local trapToggle = Instance.new("TextButton")
+trapToggle.Size = UDim2.new(1, -20, 0, 30)
+trapToggle.BackgroundColor3 = bg2
+trapToggle.BorderSizePixel = 0
+trapToggle.Text = "Trap Detection: OFF"
+trapToggle.TextColor3 = Color3.fromRGB(200, 200, 200)
+trapToggle.Font = Enum.Font.Gotham
+trapToggle.TextSize = 12
+trapToggle.Parent = ESPFrame
+
+local trapESPConnection = nil
+
+local function updateTrapESP()
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj:FindFirstChild("TrapESP") then
+            obj.TrapESP:Destroy()
+        end
+    end
+    
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj.Name == "Trap" and obj.Parent:IsA("Folder") then
+            obj.Transparency = 0
+            local highlight = Instance.new("Highlight")
+            highlight.Name = "TrapESP"
+            highlight.Adornee = obj
+            highlight.FillColor = Color3.fromRGB(255, 165, 0)
+            highlight.OutlineColor = Color3.fromRGB(255, 165, 0)
+            highlight.FillTransparency = 0.3
+            highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+            highlight.Parent = obj
+        end
+    end
+end
+
+local function startTrapESP()
+    updateTrapESP()
+    
+    trapESPConnection = workspace.DescendantAdded:Connect(function(obj)
+        if trapDetection and obj.Name == "Trap" and obj.Parent:IsA("Folder") then
+            task.wait(0.1)
+            updateTrapESP()
+        end
+    end)
+    
+    workspace.DescendantRemoving:Connect(function(obj)
+        if trapDetection and obj.Name == "Trap" and obj.Parent:IsA("Folder") then
+            updateTrapESP()
+        end
+    end)
+end
+
+local function stopTrapESP()
+    if trapESPConnection then
+        trapESPConnection:Disconnect()
+        trapESPConnection = nil
+    end
+    
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj:FindFirstChild("TrapESP") then
+            obj.TrapESP:Destroy()
+        end
+    end
+end
+
+trapToggle.MouseButton1Click:Connect(function()
+    trapDetection = not trapDetection
+    trapToggle.Text = "Trap Detection: " .. (trapDetection and "ON" or "OFF")
+    TweenService:Create(trapToggle, TweenInfo.new(0.1), {
+        BackgroundColor3 = trapDetection and accent or bg2
+    }):Play()
+    
+    if trapDetection then
+        startTrapESP()
+    else
+        stopTrapESP()
+    end
+end)
+
+local timerToggle = Instance.new("TextButton")
+timerToggle.Size = UDim2.new(1, -20, 0, 30)
+timerToggle.BackgroundColor3 = bg2
+timerToggle.BorderSizePixel = 0
+timerToggle.Text = "Round Timer: OFF"
+timerToggle.TextColor3 = Color3.fromRGB(200, 200, 200)
+timerToggle.Font = Enum.Font.Gotham
+timerToggle.TextSize = 12
+timerToggle.Parent = ESPFrame
+
+local timerText = nil
+local timerTask = nil
+timerToggle.MouseButton1Click:Connect(function()
+    local state = timerText == nil
+    timerToggle.Text = "Round Timer: " .. (state and "ON" or "OFF")
+    TweenService:Create(timerToggle, TweenInfo.new(0.1), {
+        BackgroundColor3 = state and accent or bg2
+    }):Play()
+    
+    if state then
+        timerText = Instance.new("TextLabel")
+        timerText.Parent = ScreenGui
+        timerText.BackgroundTransparency = 1
+        timerText.TextColor3 = Color3.fromRGB(255, 255, 255)
+        timerText.TextScaled = true
+        timerText.AnchorPoint = Vector2.new(0.5, 0.5)
+        timerText.Position = UDim2.fromScale(0.5, 0.15)
+        timerText.Size = UDim2.fromOffset(200, 50)
+        timerText.Font = Enum.Font.Montserrat
+        
+        local function secondsToMinutes(seconds)
+            if seconds == -1 then return "Waiting..." end
+            local minutes = math.floor(seconds / 60)
+            local remainingSeconds = seconds % 60
+            return string.format("%dm %ds", minutes, remainingSeconds)
+        end
+        
+        timerTask = RunService.Heartbeat:Connect(function()
+            if game.ReplicatedStorage:FindFirstChild("Remotes") then
+                local timeLeft = game.ReplicatedStorage.Remotes.Extras.GetTimer:InvokeServer()
+                timerText.Text = secondsToMinutes(timeLeft)
+            else
+                timerText.Text = "Not in MM2"
+            end
+        end)
+    else
+        if timerText then
+            timerText:Destroy()
+            timerText = nil
+        end
+        if timerTask then
+            timerTask:Disconnect()
+            timerTask = nil
+        end
+    end
+end)
+
+local CombatFrame = Frames["Combat"]
+
+local shootMurdererBtn = Instance.new("TextButton")
+shootMurdererBtn.Size = UDim2.new(1, -20, 0, 30)
+shootMurdererBtn.BackgroundColor3 = bg2
+shootMurdererBtn.BorderSizePixel = 0
+shootMurdererBtn.Text = "Shoot Murderer"
+shootMurdererBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+shootMurdererBtn.Font = Enum.Font.Gotham
+shootMurdererBtn.TextSize = 12
+shootMurdererBtn.Parent = CombatFrame
+
+shootMurdererBtn.MouseButton1Click:Connect(function()
+    local function findMurderer()
+        for _, player in pairs(game.Players:GetPlayers()) do
+            if player ~= localplayer then
+                local knife = player.Character and (player.Character:FindFirstChild("Knife") or player.Backpack:FindFirstChild("Knife"))
+                if knife then
+                    return player
+                end
+            end
+        end
+        return nil
+    end
+    
+    local murderer = findMurderer()
+    if not murderer then
+        return
+    end
+    
+    local gun = localplayer.Character and (localplayer.Character:FindFirstChild("Gun") or localplayer.Backpack:FindFirstChild("Gun"))
+    if not gun then
+        return
+    end
+    
+    if gun.Parent == localplayer.Backpack then
+        localplayer.Character.Humanoid:EquipTool(gun)
+    end
+    
+    local murdererHRP = murderer.Character and murderer.Character:FindFirstChild("HumanoidRootPart")
+    if not murdererHRP then return end
+    
+    local predictedPosition = murdererHRP.Position + (murdererHRP.AssemblyLinearVelocity * Vector3.new(1, 0.5, 1)) * (shootOffset / 15)
+    
+    local args = {
+        [1] = 1,
+        [2] = predictedPosition,
+        [3] = "AH2"
+    }
+    
+    if gun:FindFirstChild("KnifeLocal") then
+        gun.KnifeLocal.CreateBeam.RemoteFunction:InvokeServer(unpack(args))
+    end
+end)
+
+local autoShootToggle = Instance.new("TextButton")
+autoShootToggle.Size = UDim2.new(1, -20, 0, 30)
+autoShootToggle.BackgroundColor3 = bg2
+autoShootToggle.BorderSizePixel = 0
+autoShootToggle.Text = "Auto Shoot: OFF"
+autoShootToggle.TextColor3 = Color3.fromRGB(200, 200, 200)
+autoShootToggle.Font = Enum.Font.Gotham
+autoShootToggle.TextSize = 12
+autoShootToggle.Parent = CombatFrame
+
+autoShootToggle.MouseButton1Click:Connect(function()
+    autoShooting = not autoShooting
+    autoShootToggle.Text = "Auto Shoot: " .. (autoShooting and "ON" or "OFF")
+    TweenService:Create(autoShootToggle, TweenInfo.new(0.1), {
+        BackgroundColor3 = autoShooting and accent or bg2
+    }):Play()
+    
+    if autoShooting then
+        local autoShootConnection
+        autoShootConnection = RunService.Heartbeat:Connect(function()
+            if not autoShooting then
+                autoShootConnection:Disconnect()
+                return
+            end
+            
+            local function findMurderer()
+                for _, player in pairs(game.Players:GetPlayers()) do
+                    if player ~= localplayer then
+                        local knife = player.Character and (player.Character:FindFirstChild("Knife") or player.Backpack:FindFirstChild("Knife"))
+                        if knife then
+                            return player
+                        end
+                    end
+                end
+                return nil
+            end
+            
+            local murderer = findMurderer()
+            if not murderer then return end
+            
+            local gun = localplayer.Character and (localplayer.Character:FindFirstChild("Gun") or localplayer.Backpack:FindFirstChild("Gun"))
+            if not gun then return end
+            
+            if gun.Parent == localplayer.Backpack then
+                localplayer.Character.Humanoid:EquipTool(gun)
+            end
+            
+            local murdererHRP = murderer.Character and murderer.Character:FindFirstChild("HumanoidRootPart")
+            if not murdererHRP then return end
+            
+            local predictedPosition = murdererHRP.Position + (murdererHRP.AssemblyLinearVelocity * Vector3.new(1, 0.5, 1)) * (shootOffset / 15)
+            
+            local args = {
+                [1] = 1,
+                [2] = predictedPosition,
+                [3] = "AH2"
+            }
+            
+            if gun:FindFirstChild("KnifeLocal") then
+                gun.KnifeLocal.CreateBeam.RemoteFunction:InvokeServer(unpack(args))
+            end
+        end)
+    end
+end)
+
+local knifeThrowBtn = Instance.new("TextButton")
+knifeThrowBtn.Size = UDim2.new(1, -20, 0, 30)
+knifeThrowBtn.BackgroundColor3 = bg2
+knifeThrowBtn.BorderSizePixel = 0
+knifeThrowBtn.Text = "Knife Throw to Closest"
+knifeThrowBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+knifeThrowBtn.Font = Enum.Font.Gotham
+knifeThrowBtn.TextSize = 12
+knifeThrowBtn.Parent = CombatFrame
+
+knifeThrowBtn.MouseButton1Click:Connect(function()
+    local function findNearestPlayer()
+        local nearestPlayer = nil
+        local shortestDistance = math.huge
+        
+        for _, player in pairs(game.Players:GetPlayers()) do
+            if player ~= localplayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+                local distance = (localplayer.Character.HumanoidRootPart.Position - player.Character.HumanoidRootPart.Position).Magnitude
+                if distance < shortestDistance then
+                    shortestDistance = distance
+                    nearestPlayer = player
+                end
+            end
+        end
+        
+        return nearestPlayer
+    end
+    
+    local nearest = findNearestPlayer()
+    if not nearest then
+        return
+    end
+    
+    local knife = localplayer.Character and (localplayer.Character:FindFirstChild("Knife") or localplayer.Backpack:FindFirstChild("Knife"))
+    if not knife then
+        return
+    end
+    
+    if knife.Parent == localplayer.Backpack then
+        localplayer.Character.Humanoid:EquipTool(knife)
+    end
+    
+    local nearestHRP = nearest.Character.HumanoidRootPart
+    local throwPosition = nearestHRP.Position
+    
+    if spawnAtPlayer then
+        throwPosition = nearestHRP.Position + (nearestHRP.CFrame.LookVector * 5)
+    end
+    
+    local args = {
+        CFrame.new(throwPosition),
+        localplayer.Character.RightHand.Position
+    }
+    
+    knife.Throw:FireServer(unpack(args))
+end)
+
+local autoKnifeToggle = Instance.new("TextButton")
+autoKnifeToggle.Size = UDim2.new(1, -20, 0, 30)
+autoKnifeToggle.BackgroundColor3 = bg2
+autoKnifeToggle.BorderSizePixel = 0
+autoKnifeToggle.Text = "Auto Knife Throw: OFF"
+autoKnifeToggle.TextColor3 = Color3.fromRGB(200, 200, 200)
+autoKnifeToggle.Font = Enum.Font.Gotham
+autoKnifeToggle.TextSize = 12
+autoKnifeToggle.Parent = CombatFrame
+
+autoKnifeToggle.MouseButton1Click:Connect(function()
+    loopThrow = not loopThrow
+    autoKnifeToggle.Text = "Auto Knife Throw: " .. (loopThrow and "ON" or "OFF")
+    TweenService:Create(autoKnifeToggle, TweenInfo.new(0.1), {
+        BackgroundColor3 = loopThrow and accent or bg2
+    }):Play()
+end)
+
+local spawnKnifeToggle = Instance.new("TextButton")
+spawnKnifeToggle.Size = UDim2.new(1, -20, 0, 30)
+spawnKnifeToggle.BackgroundColor3 = bg2
+spawnKnifeToggle.BorderSizePixel = 0
+spawnKnifeToggle.Text = "Spawn Knife Near Player: OFF"
+spawnKnifeToggle.TextColor3 = Color3.fromRGB(200, 200, 200)
+spawnKnifeToggle.Font = Enum.Font.Gotham
+spawnKnifeToggle.TextSize = 12
+spawnKnifeToggle.Parent = CombatFrame
+
+spawnKnifeToggle.MouseButton1Click:Connect(function()
+    spawnAtPlayer = not spawnAtPlayer
+    spawnKnifeToggle.Text = "Spawn Knife Near Player: " .. (spawnAtPlayer and "ON" or "OFF")
+    TweenService:Create(spawnKnifeToggle, TweenInfo.new(0.1), {
+        BackgroundColor3 = spawnAtPlayer and accent or bg2
+    }):Play()
+end)
+
+local killAuraToggle = Instance.new("TextButton")
+killAuraToggle.Size = UDim2.new(1, -20, 0, 30)
+killAuraToggle.BackgroundColor3 = bg2
+killAuraToggle.BorderSizePixel = 0
+killAuraToggle.Text = "Kill Aura: OFF"
+killAuraToggle.TextColor3 = Color3.fromRGB(200, 200, 200)
+killAuraToggle.Font = Enum.Font.Gotham
+killAuraToggle.TextSize = 12
+killAuraToggle.Parent = CombatFrame
+
+killAuraToggle.MouseButton1Click:Connect(function()
+    local state = killAuraCon ~= nil
+    killAuraToggle.Text = "Kill Aura: " .. (not state and "ON" or "OFF")
+    TweenService:Create(killAuraToggle, TweenInfo.new(0.1), {
+        BackgroundColor3 = not state and accent or bg2
+    }):Play()
+    
+    if not state then
+        killAuraCon = RunService.Heartbeat:Connect(function()
+            local knife = localplayer.Character and (localplayer.Character:FindFirstChild("Knife") or localplayer.Backpack:FindFirstChild("Knife"))
+            if not knife then return end
+            
+            for _, player in pairs(game.Players:GetPlayers()) do
+                if player ~= localplayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+                    local hrp = player.Character.HumanoidRootPart
+                    local distance = (localplayer.Character.HumanoidRootPart.Position - hrp.Position).Magnitude
+                    
+                    if distance < 7 then
+                        local args = {[1] = "Slash"}
+                        if knife.Parent == localplayer.Backpack then
+                            localplayer.Character.Humanoid:EquipTool(knife)
+                        end
+                        knife.Stab:FireServer(unpack(args))
+                        break
+                    end
+                end
+            end
+        end)
+    else
+        if killAuraCon then
+            killAuraCon:Disconnect()
+            killAuraCon = nil
+        end
+    end
+end)
+
+local killAllBtn = Instance.new("TextButton")
+killAllBtn.Size = UDim2.new(1, -20, 0, 30)
+killAllBtn.BackgroundColor3 = bg2
+killAllBtn.BorderSizePixel = 0
+killAllBtn.Text = "Kill Everyone"
+killAllBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+killAllBtn.Font = Enum.Font.Gotham
+killAllBtn.TextSize = 12
+killAllBtn.Parent = CombatFrame
+
+killAllBtn.MouseButton1Click:Connect(function()
+    local knife = localplayer.Character and (localplayer.Character:FindFirstChild("Knife") or localplayer.Backpack:FindFirstChild("Knife"))
+    if not knife then
+        return
+    end
+    
+    if knife.Parent == localplayer.Backpack then
+        localplayer.Character.Humanoid:EquipTool(knife)
+    end
+    
+    for _, player in pairs(game.Players:GetPlayers()) do
+        if player ~= localplayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+            player.Character.HumanoidRootPart.Anchored = true
+            player.Character.HumanoidRootPart.CFrame = localplayer.Character.HumanoidRootPart.CFrame + localplayer.Character.HumanoidRootPart.CFrame.LookVector * 1
+        end
+    end
+    
+    local args = {[1] = "Slash"}
+    knife.Stab:FireServer(unpack(args))
+end)
+
+local hostageBtn = Instance.new("TextButton")
+hostageBtn.Size = UDim2.new(1, -20, 0, 30)
+hostageBtn.BackgroundColor3 = bg2
+hostageBtn.BorderSizePixel = 0
+hostageBtn.Text = "Hold Everyone Hostage"
+hostageBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+hostageBtn.Font = Enum.Font.Gotham
+hostageBtn.TextSize = 12
+hostageBtn.Parent = CombatFrame
+
+hostageBtn.MouseButton1Click:Connect(function()
+    for _, player in pairs(game.Players:GetPlayers()) do
+        if player ~= localplayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+            player.Character.HumanoidRootPart.Anchored = true
+            player.Character.HumanoidRootPart.CFrame = localplayer.Character.HumanoidRootPart.CFrame + localplayer.Character.HumanoidRootPart.CFrame.LookVector * 5
+        end
+    end
+end)
+
+local autoGetGunToggle = Instance.new("TextButton")
+autoGetGunToggle.Size = UDim2.new(1, -20, 0, 30)
+autoGetGunToggle.BackgroundColor3 = bg2
+autoGetGunToggle.BorderSizePixel = 0
+autoGetGunToggle.Text = "Auto Get Gun: OFF"
+autoGetGunToggle.TextColor3 = Color3.fromRGB(200, 200, 200)
+autoGetGunToggle.Font = Enum.Font.Gotham
+autoGetGunToggle.TextSize = 12
+autoGetGunToggle.Parent = CombatFrame
+
+autoGetGunToggle.MouseButton1Click:Connect(function()
+    autoGetDroppedGun = not autoGetDroppedGun
+    autoGetGunToggle.Text = "Auto Get Gun: " .. (autoGetDroppedGun and "ON" or "OFF")
+    TweenService:Create(autoGetGunToggle, TweenInfo.new(0.1), {
+        BackgroundColor3 = autoGetDroppedGun and accent or bg2
+    }):Play()
+end)
+
+local TeleportFrame = Frames["Teleport"]
+
+local lobbyBtn = Instance.new("TextButton")
+lobbyBtn.Size = UDim2.new(1, -20, 0, 30)
+lobbyBtn.BackgroundColor3 = bg2
+lobbyBtn.BorderSizePixel = 0
+lobbyBtn.Text = "Teleport to Lobby"
+lobbyBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+lobbyBtn.Font = Enum.Font.Gotham
+lobbyBtn.TextSize = 12
+lobbyBtn.Parent = TeleportFrame
+
+lobbyBtn.MouseButton1Click:Connect(function()
+    if localplayer.Character then
+        localplayer.Character:MoveTo(Vector3.new(-107, 152, 41))
+    end
+end)
+
+local mapBtn = Instance.new("TextButton")
+mapBtn.Size = UDim2.new(1, -20, 0, 30)
+mapBtn.BackgroundColor3 = bg2
+mapBtn.BorderSizePixel = 0
+mapBtn.Text = "Teleport to Map"
+mapBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+mapBtn.Font = Enum.Font.Gotham
+mapBtn.TextSize = 12
+mapBtn.Parent = TeleportFrame
+
+mapBtn.MouseButton1Click:Connect(function()
+    local function getMap()
+        for _, obj in pairs(workspace:GetChildren()) do
+            if obj:FindFirstChild("CoinContainer") and obj:FindFirstChild("Spawns") then
+                return obj
+            end
+        end
+        return nil
+    end
+    
+    local map = getMap()
+    if map and map:FindFirstChild("Spawns") then
+        local spawns = map.Spawns:GetChildren()
+        if #spawns > 0 then
+            local randomSpawn = spawns[math.random(1, #spawns)]
+            localplayer.Character:MoveTo(randomSpawn.Position)
+        end
+    end
+end)
+
+local gunBtn = Instance.new("TextButton")
+gunBtn.Size = UDim2.new(1, -20, 0, 30)
+gunBtn.BackgroundColor3 = bg2
+gunBtn.BorderSizePixel = 0
+gunBtn.Text = "Teleport to Dropped Gun"
+gunBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+gunBtn.Font = Enum.Font.Gotham
+gunBtn.TextSize = 12
+gunBtn.Parent = TeleportFrame
+
+gunBtn.MouseButton1Click:Connect(function()
+    local gunDrop = workspace:FindFirstChild("GunDrop")
+    if gunDrop then
+        localplayer.Character:MoveTo(gunDrop.Position)
+    end
+end)
+
+local SettingsFrame = Frames["Settings"]
+
+local offsetInput = Instance.new("TextBox")
+offsetInput.Size = UDim2.new(1, -20, 0, 30)
+offsetInput.BackgroundColor3 = bg2
+offsetInput.BorderSizePixel = 0
+offsetInput.PlaceholderText = "Shoot Offset (Default: 2.8)"
+offsetInput.Text = "2.8"
+offsetInput.TextColor3 = Color3.fromRGB(200, 200, 200)
+offsetInput.Font = Enum.Font.Gotham
+offsetInput.TextSize = 12
+offsetInput.Parent = SettingsFrame
+
+local offsetBtn = Instance.new("TextButton")
+offsetBtn.Size = UDim2.new(1, -20, 0, 30)
+offsetBtn.BackgroundColor3 = accent
+offsetBtn.BorderSizePixel = 0
+offsetBtn.Text = "Set Shoot Offset"
+offsetBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+offsetBtn.Font = Enum.Font.Gotham
+offsetBtn.TextSize = 12
+offsetBtn.Parent = SettingsFrame
+
+offsetBtn.MouseButton1Click:Connect(function()
+    local value = tonumber(offsetInput.Text)
+    if value then
+        shootOffset = value
+    end
+end)
+
+local pingInput = Instance.new("TextBox")
+pingInput.Size = UDim2.new(1, -20, 0, 30)
+pingInput.BackgroundColor3 = bg2
+pingInput.BorderSizePixel = 0
+pingInput.PlaceholderText = "Ping Multiplier (Default: 1)"
+pingInput.Text = "1"
+pingInput.TextColor3 = Color3.fromRGB(200, 200, 200)
+pingInput.Font = Enum.Font.Gotham
+pingInput.TextSize = 12
+pingInput.Parent = SettingsFrame
+
+local pingBtn = Instance.new("TextButton")
+pingBtn.Size = UDim2.new(1, -20, 0, 30)
+pingBtn.BackgroundColor3 = accent
+pingBtn.BorderSizePixel = 0
+pingBtn.Text = "Set Ping Multiplier"
+pingBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+pingBtn.Font = Enum.Font.Gotham
+pingBtn.TextSize = 12
+pingBtn.Parent = SettingsFrame
+
+pingBtn.MouseButton1Click:Connect(function()
+    local value = tonumber(pingInput.Text)
+    if value then
+        offsetToPingMult = value
+    end
+end)
+
+local ignoreKnifeToggle = Instance.new("TextButton")
+ignoreKnifeToggle.Size = UDim2.new(1, -20, 0, 30)
+ignoreKnifeToggle.BackgroundColor3 = bg2
+ignoreKnifeToggle.BorderSizePixel = 0
+ignoreKnifeToggle.Text = "Ignore Knife Throws: OFF"
+ignoreKnifeToggle.TextColor3 = Color3.fromRGB(200, 200, 200)
+ignoreKnifeToggle.Font = Enum.Font.Gotham
+ignoreKnifeToggle.TextSize = 12
+ignoreKnifeToggle.Parent = SettingsFrame
+
+ignoreKnifeToggle.MouseButton1Click:Connect(function()
+    ignoreknifethrow = not ignoreknifethrow
+    ignoreKnifeToggle.Text = "Ignore Knife Throws: " .. (ignoreknifethrow and "ON" or "OFF")
+    TweenService:Create(ignoreKnifeToggle, TweenInfo.new(0.1), {
+        BackgroundColor3 = ignoreknifethrow and accent or bg2
+    }):Play()
+    
+    if ignoreknifethrow then
+        workspace.ChildAdded:Connect(function(child)
+            if child.Name == "ThrowingKnife" then
+                child:Destroy()
+            end
+        end)
+    end
+end)
+
+local themes = {
+    Blue = Color3.fromRGB(80, 170, 255),
+    Green = Color3.fromRGB(0, 255, 128),
+    Red = Color3.fromRGB(255, 50, 50),
+    Purple = Color3.fromRGB(170, 0, 255),
+    Yellow = Color3.fromRGB(255, 255, 0)
+}
+
+local function setTheme(color)
+    accent = color
+    Title.TextColor3 = accent
+    if activeTab then
+        activeTab.TextColor3 = accent
+    end
+end
+
+for name, color in pairs(themes) do
+    local colorBtn = Instance.new("TextButton")
+    colorBtn.Size = UDim2.new(1, -20, 0, 25)
+    colorBtn.BackgroundColor3 = color
+    colorBtn.BorderSizePixel = 0
+    colorBtn.Text = name
+    colorBtn.TextColor3 = Color3.new(0, 0, 0)
+    colorBtn.Font = Enum.Font.Gotham
+    colorBtn.TextSize = 11
+    colorBtn.Parent = SettingsFrame
+    
+    colorBtn.MouseButton1Click:Connect(function()
+        setTheme(color)
+    end)
+end
+
+local resetBtn = Instance.new("TextButton")
+resetBtn.Size = UDim2.new(1, -20, 0, 30)
+resetBtn.BackgroundColor3 = bg2
+resetBtn.BorderSizePixel = 0
+resetBtn.Text = "Reset All Settings"
+resetBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+resetBtn.Font = Enum.Font.Gotham
+resetBtn.TextSize = 12
+resetBtn.Parent = SettingsFrame
+
+resetBtn.MouseButton1Click:Connect(function()
+    setTheme(themes.Blue)
+    shootOffset = 2.8
+    offsetToPingMult = 1
+    offsetInput.Text = "2.8"
+    pingInput.Text = "1"
+end)
+
+local function switchTab(tabName)
+    if activeTab then
+        TweenService:Create(activeTab, TweenInfo.new(0.15), {
+            TextColor3 = Color3.fromRGB(150, 150, 150)
+        }):Play()
+    end
+    
+    activeTab = tabs[tabName]
+    
+    TweenService:Create(activeTab, TweenInfo.new(0.15), {
+        TextColor3 = accent
+    }):Play()
+    
+    for name, frame in pairs(Frames) do
+        frame.Visible = (name == tabName)
+    end
+end
+
+for name, tab in pairs(tabs) do
+    tab.MouseButton1Click:Connect(function()
+        switchTab(name)
+    end)
+end
+
+switchTab("ESP")
+
+local MiniPanel = Instance.new("Frame")
+MiniPanel.Size = UDim2.new(0, 40, 0, 25)
+MiniPanel.Position = UDim2.new(0.5, -20, 0, 10)
+MiniPanel.BackgroundColor3 = bg2
+MiniPanel.BorderSizePixel = 0
+MiniPanel.Visible = false
+MiniPanel.Parent = ScreenGui
+
+local MiniOutline = Instance.new("UIStroke")
+MiniOutline.Color = outline
+MiniOutline.Thickness = 1
+MiniOutline.Parent = MiniPanel
+
+local MiniIcon = Instance.new("TextLabel")
+MiniIcon.Size = UDim2.new(1, 0, 1, 0)
+MiniIcon.BackgroundTransparency = 1
+MiniIcon.Text = "UI"
+MiniIcon.TextColor3 = accent
+MiniIcon.Font = Enum.Font.GothamSemibold
+MiniIcon.TextSize = 12
+MiniIcon.Parent = MiniPanel
+
+local MinimizeBtn = Instance.new("TextButton")
+MinimizeBtn.Size = UDim2.new(0, 25, 0, 25)
+MinimizeBtn.Position = UDim2.new(1, -30, 0, 0)
+MinimizeBtn.BackgroundColor3 = bg2
+MinimizeBtn.BorderSizePixel = 0
+MinimizeBtn.Text = "_"
+MinimizeBtn.TextColor3 = accent
+MinimizeBtn.Font = Enum.Font.Gotham
+MinimizeBtn.TextSize = 16
+MinimizeBtn.Parent = MainFrame
+
+local minimized = false
+local function toggleMinimize()
+    minimized = not minimized
+    if minimized then
+        TweenService:Create(MainFrame, TweenInfo.new(0.2), {
+            Size = UDim2.new(0, 0, 0, 0)
+        }):Play()
+        wait(0.2)
+        MainFrame.Visible = false
+        MiniPanel.Visible = true
+    else
+        MiniPanel.Visible = false
+        MainFrame.Visible = true
+        TweenService:Create(MainFrame, TweenInfo.new(0.2), {
+            Size = UDim2.new(0, 500, 0, 350)
+        }):Play()
+    end
+end
+
+MinimizeBtn.MouseButton1Click:Connect(toggleMinimize)
+MiniPanel.MouseButton1Click:Connect(toggleMinimize)
+
+UIS.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    if input.KeyCode == Enum.KeyCode.LeftControl then
+        toggleMinimize()
+    end
+end)
+
+RunService.Heartbeat:Connect(function()
+    if loopThrow then
+        local knife = localplayer.Character and (localplayer.Character:FindFirstChild("Knife") or localplayer.Backpack:FindFirstChild("Knife"))
+        if not knife then return end
+        
+        local function findNearestPlayer()
+            local nearestPlayer = nil
+            local shortestDistance = math.huge
+            
+            for _, player in pairs(game.Players:GetPlayers()) do
+                if player ~= localplayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+                    local distance = (localplayer.Character.HumanoidRootPart.Position - player.Character.HumanoidRootPart.Position).Magnitude
+                    if distance < shortestDistance then
+                        shortestDistance = distance
+                        nearestPlayer = player
+                    end
+                end
+            end
+            
+            return nearestPlayer
+        end
+        
+        local nearest = findNearestPlayer()
+        if not nearest then return end
+        
+        if knife.Parent == localplayer.Backpack then
+            localplayer.Character.Humanoid:EquipTool(knife)
+        end
+        
+        local nearestHRP = nearest.Character.HumanoidRootPart
+        local throwPosition = nearestHRP.Position
+        
+        if spawnAtPlayer then
+            throwPosition = nearestHRP.Position + (nearestHRP.CFrame.LookVector * 5)
+        end
+        
+        local args = {
+            CFrame.new(throwPosition),
+            localplayer.Character.RightHand.Position
+        }
+        
+        knife.Throw:FireServer(unpack(args))
+    end
+end)
+
+workspace.DescendantAdded:Connect(function(obj)
+    if autoGetDroppedGun and obj.Name == "GunDrop" then
+        local previousPosition = localplayer.Character:GetPivot()
+        localplayer.Character:MoveTo(obj.Position)
+        localplayer.Backpack.ChildAdded:Wait()
+        localplayer.Character:PivotTo(previousPosition)
+    end
+end)
+
+task.spawn(function()
+    task.wait(3)
+    if playerESP then
+        startPlayerESP()
+    end
+    if gunDropESP then
+        startGunDropESP()
+    end
+    if trapDetection then
+        startTrapESP()
+    end
+end)
